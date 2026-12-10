@@ -9,21 +9,21 @@
 
 defined( 'WPINC' ) || die;
 
-$old = 'contact-form-7-conditional-fields.php';
-$new = 'conditional-fields.php';
+$wpcf7cf_old = 'contact-form-7-conditional-fields.php';
+$wpcf7cf_new = 'conditional-fields.php';
 
 // Change the active plugin settings to make WP start using the new one.
-$active_plugins = (array) get_option( 'active_plugins', array() );
+$wpcf7cf_active_plugins = (array) get_option( 'active_plugins', array() );
 
-$old_plugin_array = array( basename( __DIR__ ) . '/' . $old );
-$active_plugins   = array_diff( $active_plugins, $old_plugin_array );
+$wpcf7cf_old_plugin_array = array( basename( __DIR__ ) . '/' . $wpcf7cf_old );
+$wpcf7cf_active_plugins   = array_diff( $wpcf7cf_active_plugins, $wpcf7cf_old_plugin_array );
 
-$new_plugin = basename( __DIR__ ) . '/' . $new;
-if ( ! in_array( $new_plugin, $active_plugins ) ) {
-    $active_plugins[] = $new_plugin;
+$wpcf7cf_new_plugin = basename( __DIR__ ) . '/' . $wpcf7cf_new;
+if ( ! in_array( $wpcf7cf_new_plugin, $wpcf7cf_active_plugins ) ) {
+    $wpcf7cf_active_plugins[] = $wpcf7cf_new_plugin;
 
-    include_once __DIR__ . '/' . $new;
+    include_once __DIR__ . '/' . $wpcf7cf_new;
 }
 
 // Update active plugins and never come back here.
-update_option( 'active_plugins', $active_plugins );
+update_option( 'active_plugins', $wpcf7cf_active_plugins );

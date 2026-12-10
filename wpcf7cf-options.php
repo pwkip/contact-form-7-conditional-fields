@@ -1,5 +1,7 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) exit;
+
 define('WPCF7CF_SLUG', 'wpcf7cf');
 define('WPCF7CF_OPTIONS', WPCF7CF_SLUG.'_options');
 define('WPCF7CF_TEXT_DOMAIN', WPCF7CF_SLUG.'_text_domain');
@@ -90,40 +92,40 @@ function wpcf7cf_admin_add_page() {
 function wpcf7cf_options_page() {
     $settings = wpcf7cf_get_settings();
 
-    if (isset($_POST['reset'])) {
-        echo '<div id="message" class="updated fade"><p><strong>' . __( 'Settings restored to defaults', 'cf7-conditional-fields' ) . '</strong></p></div>';
-    } else if (isset($_REQUEST['settings-updated'])) {
-        echo '<div id="message" class="updated fade"><p><strong>' . __( 'Settings updated', 'cf7-conditional-fields' ) . '</strong></p></div>';
+    if (isset($_POST['reset'])) { // phpcs:ignore WordPress.Security.NonceVerification.Missing -- notice only, the reset is nonce-checked in wpcf7cf_admin_init()
+        echo '<div id="message" class="updated fade"><p><strong>' . esc_html__( 'Settings restored to defaults', 'cf7-conditional-fields' ) . '</strong></p></div>';
+    } else if (isset($_REQUEST['settings-updated'])) { // phpcs:ignore WordPress.Security.NonceVerification.Recommended -- notice only
+        echo '<div id="message" class="updated fade"><p><strong>' . esc_html__( 'Settings updated', 'cf7-conditional-fields' ) . '</strong></p></div>';
     }
 
     ?>
 
     <div class="wrap wpcf7cf-admin-wrap">
-        <h2><?php _e( 'Conditional Fields for Contact Form 7 Settings', 'cf7-conditional-fields'); ?></h2>
+        <h2><?php esc_html_e( 'Conditional Fields for Contact Form 7 Settings', 'cf7-conditional-fields'); ?></h2>
         <?php if (!$settings['notice_dismissed']) { ?>
-        <div class="wpcf7cf-admin-notice notice notice-warning is-dismissible" data-notice-id="" data-nonce="<?php echo wpcf7cf_get_dismiss_notice_nonce() ?>">
+        <div class="wpcf7cf-admin-notice notice notice-warning is-dismissible" data-notice-id="" data-nonce="<?php echo esc_attr( wpcf7cf_get_dismiss_notice_nonce() ) ?>">
             <div style="padding: 10px 0;">
-                <?php _e( '<strong>Notice</strong>: These are global settings for Conditional Fields for Contact Form 7.', 'cf7-conditional-fields'); ?>
+                <?php echo wp_kses_post( __( '<strong>Notice</strong>: These are global settings for Conditional Fields for Contact Form 7.', 'cf7-conditional-fields') ); ?>
                 <br><br>
-                <strong><?php _e( 'How to create/edit conditional fields?', 'cf7-conditional-fields'); ?></strong>
+                <strong><?php esc_html_e( 'How to create/edit conditional fields?', 'cf7-conditional-fields'); ?></strong>
                 <ol>
-                    <li><?php _e( 'Create a new Contact Form or edit an existing one', 'cf7-conditional-fields'); ?></li>
-                    <li><?php _e( 'Create at least one [group] inside the form', 'cf7-conditional-fields'); ?></li>
-                    <li><?php _e( 'Save the Contact Form', 'cf7-conditional-fields'); ?></li>
-                    <li><?php _e( 'Go to the <strong><em>Conditional Fields</em></strong> Tab', 'cf7-conditional-fields'); ?></li>
+                    <li><?php esc_html_e( 'Create a new Contact Form or edit an existing one', 'cf7-conditional-fields'); ?></li>
+                    <li><?php esc_html_e( 'Create at least one [group] inside the form', 'cf7-conditional-fields'); ?></li>
+                    <li><?php esc_html_e( 'Save the Contact Form', 'cf7-conditional-fields'); ?></li>
+                    <li><?php echo wp_kses_post( __( 'Go to the <strong><em>Conditional Fields</em></strong> Tab', 'cf7-conditional-fields') ); ?></li>
                 </ol>
-                <a href="https://conditional-fields-cf7.bdwm.be/conditional-fields-for-contact-form-7-tutorial/" target="_blank"><?php _e( 'Show me an example', 'cf7-conditional-fields'); ?></a>
+                <a href="https://conditional-fields-cf7.bdwm.be/conditional-fields-for-contact-form-7-tutorial/" target="_blank"><?php esc_html_e( 'Show me an example', 'cf7-conditional-fields'); ?></a>
             </div>
         </div>
         <?php } ?>
         <form action="options.php" method="post">
             <?php settings_fields(WPCF7CF_OPTIONS); ?>
 
-            <input type="hidden" name="<?php echo WPCF7CF_OPTIONS.'[notice_dismissed]' ?>" value="<?php echo $settings['notice_dismissed'] ?>" />
+            <input type="hidden" name="<?php echo esc_attr( WPCF7CF_OPTIONS.'[notice_dismissed]' ) ?>" value="<?php echo esc_attr( $settings['notice_dismissed'] ) ?>" />
 
             <?php
 
-            echo '<h3>' . __( 'Default animation Settings', 'cf7-conditional-fields') . '</h3>';
+            echo '<h3>' . esc_html__( 'Default animation Settings', 'cf7-conditional-fields') . '</h3>';
             wpcf7cf_input_fields_wrapper_start();
 
             wpcf7cf_input_select('animation', array(
@@ -147,24 +149,24 @@ function wpcf7cf_options_page() {
 
             if (!WPCF7CF_IS_PRO) {
                 ?>
-                <h3><?php _e( 'Conditional Fields  PRO', 'cf7-conditional-fields'); ?></h3>
-                <?php _e( 'Get Conditional Fields  PRO to unlock the full potential of CF7', 'cf7-conditional-fields'); ?>
+                <h3><?php esc_html_e( 'Conditional Fields  PRO', 'cf7-conditional-fields'); ?></h3>
+                <?php esc_html_e( 'Get Conditional Fields  PRO to unlock the full potential of CF7', 'cf7-conditional-fields'); ?>
                 <ul class="wpcf7cf-list">
-                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/repeater/"><?php _e( 'Repeatable fields', 'cf7-conditional-fields'); ?></a></li>
-                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/multistep/"><?php _e( 'Multistep forms (with Summary)', 'cf7-conditional-fields'); ?></a></li>
-                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/regular-expressions/"><?php _e( 'Define conditions with regular expression', 'cf7-conditional-fields'); ?></a></li>
-                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/advanced-conditional-logic-with-custom-javascript-functions/"><?php _e( 'Define conditions with custom javascript functions', 'cf7-conditional-fields'); ?></a></li>
-                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/multifile/"><?php _e( 'Multiple file upload', 'cf7-conditional-fields'); ?></a></li>
-                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/calculated-fields/"><?php _e( 'Calculated fields', 'cf7-conditional-fields'); ?></a></li>
+                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/repeater/"><?php esc_html_e( 'Repeatable fields', 'cf7-conditional-fields'); ?></a></li>
+                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/multistep/"><?php esc_html_e( 'Multistep forms (with Summary)', 'cf7-conditional-fields'); ?></a></li>
+                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/regular-expressions/"><?php esc_html_e( 'Define conditions with regular expression', 'cf7-conditional-fields'); ?></a></li>
+                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/advanced-conditional-logic-with-custom-javascript-functions/"><?php esc_html_e( 'Define conditions with custom javascript functions', 'cf7-conditional-fields'); ?></a></li>
+                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/multifile/"><?php esc_html_e( 'Multiple file upload', 'cf7-conditional-fields'); ?></a></li>
+                    <li><a target="_blank" href="https://conditional-fields-cf7.bdwm.be/calculated-fields/"><?php esc_html_e( 'Calculated fields', 'cf7-conditional-fields'); ?></a></li>
                 </ul>
-                <p><a target="_blank" class="button button-primary" href="https://shop.bdwm.be/conditional-fields-pro/"><?php _e( 'Get PRO', 'cf7-conditional-fields'); ?></a></p>
+                <p><a target="_blank" class="button button-primary" href="https://shop.bdwm.be/conditional-fields-pro/"><?php esc_html_e( 'Get PRO', 'cf7-conditional-fields'); ?></a></p>
                 <?php
             }
             do_action('wpcf7cf_after_animation_settings');
 
             if (WPCF7CF_IS_PRO) {
 
-                echo '<h3>' . __( 'Default Repeater Settings', 'cf7-conditional-fields') . '</h3>';
+                echo '<h3>' . esc_html__( 'Default Repeater Settings', 'cf7-conditional-fields') . '</h3>';
                 wpcf7cf_input_fields_wrapper_start();
 
                 wpcf7cf_input_select('repeater_remove_button', array(
@@ -180,7 +182,7 @@ function wpcf7cf_options_page() {
                 submit_button();
             }
 
-            echo '<h3>' . __( 'Advanced Settings', 'cf7-conditional-fields') . '</h3>';
+            echo '<h3>' . esc_html__( 'Advanced Settings', 'cf7-conditional-fields') . '</h3>';
             wpcf7cf_input_fields_wrapper_start();
 
             wpcf7cf_input_select('conditions_ui', array(
@@ -199,10 +201,10 @@ function wpcf7cf_options_page() {
 
         </form></div>
 
-    <h3><?php _e( 'Restore Default Settings', 'cf7-conditional-fields' ); ?></h3>
+    <h3><?php esc_html_e( 'Restore Default Settings', 'cf7-conditional-fields' ); ?></h3>
     <form method="post" id="reset-form" action="">
         <p class="submit">
-            <input name="reset" class="button button-secondary" type="submit" value="<?php _e( 'Restore defaults', 'cf7-conditional-fields' ); ?>" >
+            <input name="reset" class="button button-secondary" type="submit" value="<?php esc_attr_e( 'Restore defaults', 'cf7-conditional-fields' ); ?>" >
             <?php wp_nonce_field( 'wpcf7cf_reset_options' ); ?>
             <input type="hidden" name="action" value="reset" />
         </p>
@@ -251,16 +253,16 @@ function wpcf7cf_input_field($slug, $args) {
         <th scope="row">
 
             <?php if ($label_editable) { ?>
-                <span class="label editable"><input type="text" data-default-value="<?php echo $label ?>" value="<?php echo $settings[$slug.'_label'] ?>" id="<?php echo WPCF7CF_OPTIONS.'_'.$slug.'_label' ?>" name="<?php echo WPCF7CF_OPTIONS.'['.$slug.'_label]' ?>"></span>
+                <span class="label editable"><input type="text" data-default-value="<?php echo esc_attr( $label ) ?>" value="<?php echo esc_attr( $settings[$slug.'_label'] ) ?>" id="<?php echo esc_attr( WPCF7CF_OPTIONS.'_'.$slug.'_label' ) ?>" name="<?php echo esc_attr( WPCF7CF_OPTIONS.'['.$slug.'_label]' ) ?>"></span>
             <?php } else { ?>
-                <label for="<?php echo WPCF7CF_OPTIONS.'_'.$slug ?>"><?php echo $label ?></label>
+                <label for="<?php echo esc_attr( WPCF7CF_OPTIONS.'_'.$slug ) ?>"><?php echo esc_html( $label ) ?></label>
             <?php } ?>
 
         </th>
         <td>
-            <input type="text" data-default-value="<?php echo $default ?>" value="<?php echo htmlspecialchars($settings[$slug]) ?>" id="<?php echo WPCF7CF_OPTIONS.'_'.$slug ?>" name="<?php echo WPCF7CF_OPTIONS.'['.$slug.']' ?>">
-            <p class="description" id="<?php echo WPCF7CF_OPTIONS.'_'.$slug ?>-description">
-                <?php echo $description ?><?php if (!empty($default)) echo ' (' . __( 'Default:', 'cf7-conditional-fields' ) . ' '.$default.')' ?>
+            <input type="text" data-default-value="<?php echo esc_attr( $default ) ?>" value="<?php echo esc_attr( $settings[$slug] ) ?>" id="<?php echo esc_attr( WPCF7CF_OPTIONS.'_'.$slug ) ?>" name="<?php echo esc_attr( WPCF7CF_OPTIONS.'['.$slug.']' ) ?>">
+            <p class="description" id="<?php echo esc_attr( WPCF7CF_OPTIONS.'_'.$slug ) ?>-description">
+                <?php echo wp_kses_post( $description ) ?><?php if (!empty($default)) echo ' (' . esc_html__( 'Default:', 'cf7-conditional-fields' ) . ' ' . esc_html( $default ) . ')' ?>
             </p>
         </td>
     </tr>
@@ -290,15 +292,15 @@ function wpcf7cf_input_select($slug, $args) {
 
     ?>
         <tr>
-            <th scope="row"><label for="<?php echo WPCF7CF_OPTIONS.'_'.$slug ?>"><?php echo $label ?></label></th>
+            <th scope="row"><label for="<?php echo esc_attr( WPCF7CF_OPTIONS.'_'.$slug ) ?>"><?php echo esc_html( $label ) ?></label></th>
             <td>
-                <select id="<?php echo WPCF7CF_OPTIONS.'_'.$slug ?>" data-default-value="<?php echo $default ?>" name="<?php echo WPCF7CF_OPTIONS.'['.$slug.']' ?>">
+                <select id="<?php echo esc_attr( WPCF7CF_OPTIONS.'_'.$slug ) ?>" data-default-value="<?php echo esc_attr( $default ) ?>" name="<?php echo esc_attr( WPCF7CF_OPTIONS.'['.$slug.']' ) ?>">
                     <?php foreach($select_options as $value => $text) { ?>
-                        <option value="<?php echo htmlspecialchars( $value ) ?>" <?php echo $settings[$slug]==$value?'selected':'' ?>><?php echo $text ?></option>
+                        <option value="<?php echo esc_attr( $value ) ?>" <?php echo $settings[$slug]==$value?'selected':'' ?>><?php echo esc_html( $text ) ?></option>
                     <?php } ?>
                 </select>
-                <p class="description" id="<?php echo WPCF7CF_OPTIONS.'_'.$slug ?>-description">
-                    <?php echo $description ?><?php if (!empty($default)) echo ' (' . __( 'Default:', 'cf7-conditional-fields' ) . ' '.$select_options[$default].')' ?>
+                <p class="description" id="<?php echo esc_attr( WPCF7CF_OPTIONS.'_'.$slug ) ?>-description">
+                    <?php echo wp_kses_post( $description ) ?><?php if (!empty($default)) echo ' (' . esc_html__( 'Default:', 'cf7-conditional-fields' ) . ' ' . esc_html( $select_options[$default] ) . ')' ?>
                 </p>
             </td>
         </tr>
@@ -308,7 +310,7 @@ function wpcf7cf_input_select($slug, $args) {
 add_action('admin_init', 'wpcf7cf_admin_init');
 function wpcf7cf_admin_init(){
 
-    if(isset($_POST['reset']) && current_user_can( 'wpcf7_edit_contact_forms' ) && wp_verify_nonce( $_POST['_wpnonce'], 'wpcf7cf_reset_options' )) {
+    if(isset($_POST['reset'], $_POST['_wpnonce']) && current_user_can( 'wpcf7_edit_contact_forms' ) && wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['_wpnonce'] ) ), 'wpcf7cf_reset_options' )) {
         wpcf7cf_reset_options();
     }
 
@@ -323,11 +325,11 @@ add_action( 'wp_ajax_wpcf7cf_dismiss_notice', 'wpcf7cf_dismiss_notice' );
 function wpcf7cf_dismiss_notice() {
 
     // check nonce
-    if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( $_POST['nonce'], 'wpcf7cf_dismiss_notice' ) ) {
+    if ( ! isset( $_POST['nonce'] ) || ! wp_verify_nonce( sanitize_text_field( wp_unslash( $_POST['nonce'] ) ), 'wpcf7cf_dismiss_notice' ) ) {
         wp_send_json_error( array( 'message' => __( 'Nonce verification failed', 'cf7-conditional-fields' ) ) );
     }
 
-    $notice_id = sanitize_text_field($_POST['noticeId'] ?? '');
+    $notice_id = isset( $_POST['noticeId'] ) ? sanitize_text_field( wp_unslash( $_POST['noticeId'] ) ) : '';
     $notice_suffix = $notice_id ? '_'.$notice_id : $notice_id;
 
     $settings = wpcf7cf_get_settings();

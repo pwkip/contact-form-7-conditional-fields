@@ -4,7 +4,7 @@
 * Plugin URI: https://bdwm.be/
 * Description: Adds support for conditional fields to Contact Form 7. This plugin depends on Contact Form 7.
 * Author: Jules Colle
-* Version: 2.8.8
+* Version: 2.8.9
 * Author URI: https://bdwm.be/
 * Text Domain: cf7-conditional-fields
 * License: GPL v2 or later
@@ -30,6 +30,7 @@
  * Foundation, Inc., 51 Franklin St, Fifth Floor, Boston, MA 02110-1301 USA
  */
 
+if ( ! defined( 'ABSPATH' ) ) exit;
 
 if ( function_exists( 'wpcf7cf_pro_deactivate_free_version_notice' ) ) {
 	add_action( 'admin_notices', 'wpcf7cf_pro_deactivate_free_version_notice' );
@@ -40,7 +41,7 @@ if ( function_exists( 'wpcf7cf_pro_deactivate_free_version_notice' ) ) {
         <div class="notice notice-error is-dismissible">
 			<p><?php 
 			// translators: 1. <a>, 2. </a> 
-			printf( __( '<strong>Conditional Fields for Contact Form 7</strong> needs to %1$sdeactivate the free plugin%2$s', 'cf7-conditional-fields' ), '<a href="' . wp_nonce_url( 'plugins.php?action=deactivate&amp;plugin=cf7-conditional-fields%2Fconditional-fields.php&amp;plugin_status=all&amp;paged=1&amp;s=', 'deactivate-plugin_cf7-conditional-fields/conditional-fields.php' ) . '">', '</a>' ); 
+			printf( wp_kses_post( __( '<strong>Conditional Fields for Contact Form 7</strong> needs to %1$sdeactivate the free plugin%2$s', 'cf7-conditional-fields' ) ), '<a href="' . esc_url( wp_nonce_url( 'plugins.php?action=deactivate&amp;plugin=cf7-conditional-fields%2Fconditional-fields.php&amp;plugin_status=all&amp;paged=1&amp;s=', 'deactivate-plugin_cf7-conditional-fields/conditional-fields.php' ) ) . '">', '</a>' ); 
 			?></p>
         </div>
 		<?php

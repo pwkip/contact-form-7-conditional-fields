@@ -3,13 +3,15 @@
 ** A base module for [group]
 **/
 
+if ( ! defined( 'ABSPATH' ) ) exit;
+
 /* form_tag handler */
 
-add_action( 'wpcf7_init', 'wpcf7_add_form_tag_group', 10, 0 );
+add_action( 'wpcf7_init', 'wpcf7cf_add_form_tag_group', 10, 0 );
 
-function wpcf7_add_form_tag_group() {
+function wpcf7cf_add_form_tag_group() {
 	wpcf7_add_form_tag( 'group',
-		'wpcf7_group_form_tag_handler',
+		'wpcf7cf_group_form_tag_handler',
 		array(
 			'name-attr' => true,
 			'selectable-values' => true,
@@ -17,7 +19,7 @@ function wpcf7_add_form_tag_group() {
 	);
 }
 
-function wpcf7_group_form_tag_handler( $tag ) {
+function wpcf7cf_group_form_tag_handler( $tag ) {
 	// Frontend output code comes here
 }
 
@@ -25,29 +27,29 @@ function wpcf7_group_form_tag_handler( $tag ) {
 /* Validation filter */
 
 add_filter( 'wpcf7_validate_group',
-	'wpcf7_group_validation_filter', 10, 2 );
+	'wpcf7cf_group_validation_filter', 10, 2 );
 
-function wpcf7_group_validation_filter( $result, $tag ) {
+function wpcf7cf_group_validation_filter( $result, $tag ) {
   // Frontend validation code comes here
 }
 
 
 /* Tag generator */
 
-add_action( 'wpcf7_admin_init', 'wpcf7_add_tag_generator_group', 600, 0 );
+add_action( 'wpcf7_admin_init', 'wpcf7cf_add_tag_generator_group', 600, 0 );
 
-function wpcf7_add_tag_generator_group() {
+function wpcf7cf_add_tag_generator_group() {
 	$tag_generator = WPCF7_TagGenerator::get_instance();
 
     do_action('wpcf7cf_tag_generator');
 
 	$tag_generator->add( 'group', __( 'Conditional group', 'cf7-conditional-fields' ),
-		'wpcf7_tag_generator_group',
+		'wpcf7cf_tag_generator_group',
 	 	array( 'version' => '2' )
 	);
 }
 
-function wpcf7_tag_generator_group( $contact_form, $options ) {
+function wpcf7cf_tag_generator_group( $contact_form, $options ) {
 	$field_types = array(
 		'group' => array(
 			'display_name' => __( 'Conditional group', 'cf7-conditional-fields' ),
@@ -65,7 +67,7 @@ function wpcf7_tag_generator_group( $contact_form, $options ) {
 	?></h3>
 
 	<p><?php
-		$description = wp_kses(
+		echo wp_kses(
 			$field_types['group']['description'],
 			array(
 				'a' => array( 'href' => true ),
@@ -73,26 +75,18 @@ function wpcf7_tag_generator_group( $contact_form, $options ) {
 			),
 			array( 'http', 'https' )
 		);
-
-		echo $description;
 	?></p>
 </header>
 
 <div class="control-box">
 	<fieldset style="display:none;">
 		<legend id="<?php echo esc_attr( $tgg->ref( 'type-legend' ) ); ?>"><?php
-			echo esc_html( __( 'Field type', 'contact-form-7' ) );
+			echo esc_html( __( 'Field type', 'cf7-conditional-fields' ) );
 		?></legend>
 
-		<select data-tag-part="basetype" aria-labelledby="<?php echo esc_attr( $tgg->ref( 'type-legend' ) ); ?>"><?php
-			echo sprintf(
-				'<option %1$s>%2$s</option>',
-				wpcf7_format_atts( array(
-					'value' => 'group',
-				) ),
-				esc_html( $field_types['group']['display_name'] )
-			);
-		?></select>
+		<select data-tag-part="basetype" aria-labelledby="<?php echo esc_attr( $tgg->ref( 'type-legend' ) ); ?>"><option value="group"><?php
+			echo esc_html( $field_types['group']['display_name'] );
+		?></option></select>
 
 	</fieldset>
 
@@ -129,17 +123,7 @@ function wpcf7_tag_generator_group( $contact_form, $options ) {
 		$tgg->print( 'class_attr' );
 	?>
 
-    <?php
-        echo sprintf(
-            '<input %s />',
-            wpcf7_format_atts( array(
-                'type' => 'hidden',
-                'required' => false,
-                'value' => '…',
-                'data-tag-part' => 'content',
-            ) )
-        );
-    ?>
+    <input type="hidden" value="…" data-tag-part="content" />
 </div>
 
 <footer class="insert-box">

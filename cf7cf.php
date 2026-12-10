@@ -1,7 +1,10 @@
 <?php
 
+if ( ! defined( 'ABSPATH' ) ) exit;
+
 class CF7CF {
     private $hidden_fields = array();
+    private $skipped_fields = array();
     private $visible_groups = array();
     private $hidden_groups = array();
     private $repeaters = array();
@@ -20,6 +23,10 @@ class CF7CF {
 
         add_filter( 'wpcf7_validate_file*', array($this, 'skip_validation_for_hidden_file_field'), 30, 3);
         add_filter( 'wpcf7_validate_multifile*', array($this, 'skip_validation_for_hidden_file_field'), 30, 3);
+
+        // values and files whose validation errors were skipped must not reach the mail
+        add_filter( 'wpcf7_mail_tag_replaced', array($this, 'blank_skipped_mail_tag'), 10, 4 );
+        add_filter( 'wpcf7_mail_components', array($this, 'remove_skipped_attachments'), 10, 1 );
 
         // If acceptance_as_validation is on, then Acceptance fields inside hidden groups should not trigger an error
         add_filter( 'wpcf7_acceptance', function($accepted, $submission) {
@@ -62,7 +69,7 @@ class CF7CF {
         $all_group_names = array_map(function($tag) { return $tag['name']; }, $all_group_tags);
 
         $available_error_codes = (array) apply_filters(
-            'wpcf7_config_validator_available_error_codes',
+            'wpcf7_config_validator_available_error_codes', // phpcs:ignore WordPress.NamingConventions.PrefixAllGlobals.NonPrefixedHooknameFound -- CF7 core filter
             WPCF7_ConfigValidator::error_codes,
             $cf
         );
@@ -127,9 +134,7 @@ class CF7CF {
      */
     function skip_validation_for_hidden_fields($result, $tags, $args = []) {
 
-        if(isset($_POST)) {
-            $this->set_hidden_fields_arrays($_POST);
-        }
+        $this->set_hidden_fields_arrays();
 
         $invalid_fields = $result->get_invalid_fields();
         $return_result = new WPCF7_Validation();
@@ -150,6 +155,8 @@ class CF7CF {
                     if (!$matched) {
                         $return_result->invalidate(['name' => $invalid_field_key], $invalid_field_data['reason']);
                     }
+                } else {
+                    $this->skipped_fields[] = $invalid_field_key;
                 }
             }
         }
@@ -168,9 +175,7 @@ class CF7CF {
         if (!count($result->get_invalid_fields())) {
             return $result;
         }
-        if(isset($_POST)) {
-            $this->set_hidden_fields_arrays($_POST);
-        }
+        $this->set_hidden_fields_arrays();
 
         $invalid_fields = $result->get_invalid_fields();
 
@@ -180,6 +185,7 @@ class CF7CF {
         }
 
         // drop only the hidden file's own error; errors of other fields in the shared result must survive
+        $this->skipped_fields[] = $tag->name;
         $return_result = new WPCF7_Validation();
         foreach ($invalid_fields as $name => $data) {
             if ($name !== $tag->name) {
@@ -199,7 +205,7 @@ class CF7CF {
 
         // this will temporarily set the hidden fields data to the posted_data.
         // later this function will be called again with the updated posted_data
-        $this->set_hidden_fields_arrays($_POST);
+        $this->set_hidden_fields_arrays();
 
         // get cookie data
         $cookie_data = cf7msm_get('cf7msm_posted_data');
@@ -222,7 +228,7 @@ class CF7CF {
 
     // compatibility with CF7 Multi Step by NinjaTeam https://wordpress.org/plugins/cf7-multi-step/
     function cf7mls_validation_callback() {
-        $this->set_hidden_fields_arrays($_POST);
+        $this->set_hidden_fields_arrays();
     }
 
     /**
@@ -232,22 +238,112 @@ class CF7CF {
      */
     function set_hidden_fields_arrays($posted_data = false) {
 
-        if (!$posted_data) $posted_data = $_POST;
+        if (!$posted_data) $posted_data = $_POST; // phpcs:ignore WordPress.Security.NonceVerification.Missing -- CF7 front-end submissions have no nonce
 
         // keys may be absent on REST API submissions, fall back to defaults to avoid PHP 8 undefined-key warnings
+        $this->hidden_groups = json_decode(stripslashes($posted_data['_wpcf7cf_hidden_groups'] ?? '[]'));
+        $this->visible_groups = json_decode(stripslashes($posted_data['_wpcf7cf_visible_groups'] ?? '[]'));
+        $this->repeaters = json_decode(stripslashes($posted_data['_wpcf7cf_repeaters'] ?? '[]'));
+        $this->steps = json_decode(stripslashes($posted_data['_wpcf7cf_steps'] ?? '{}'));
+
+        // the posted list is client input: keep only fields that sit inside a group reported as hidden
+        $this->hidden_fields = array();
+        $field_groups = self::get_field_groups(self::get_submitted_form($posted_data));
         $hidden_fields = json_decode(stripslashes($posted_data['_wpcf7cf_hidden_group_fields'] ?? '[]'));
         if (is_array($hidden_fields) && count($hidden_fields) > 0) {
             foreach ($hidden_fields as $field) {
+                if (!is_string($field) || !$this->is_in_hidden_group($field, $field_groups)) continue;
                 $this->hidden_fields[] = $field;
                 if (wpcf7cf_endswith($field, '[]')) {
                     $this->hidden_fields[] = substr($field,0,strlen($field)-2);
                 }
             }
         }
-        $this->hidden_groups = json_decode(stripslashes($posted_data['_wpcf7cf_hidden_groups'] ?? '[]'));
-        $this->visible_groups = json_decode(stripslashes($posted_data['_wpcf7cf_visible_groups'] ?? '[]'));
-        $this->repeaters = json_decode(stripslashes($posted_data['_wpcf7cf_repeaters'] ?? '[]'));
-        $this->steps = json_decode(stripslashes($posted_data['_wpcf7cf_steps'] ?? '{}'));
+    }
+
+    /**
+     * The form being validated: CF7's own submission if there is one, else the posted form id (multistep ajax).
+     *
+     * @return WPCF7_ContactForm|null
+     */
+    private static function get_submitted_form($posted_data) {
+        $submission = class_exists('WPCF7_Submission') ? WPCF7_Submission::get_instance() : null;
+        if ($submission) return $submission->get_contact_form();
+        $form_id = (int) ($posted_data['_wpcf7'] ?? 0);
+        return $form_id && function_exists('wpcf7_contact_form') ? wpcf7_contact_form($form_id) : null;
+    }
+
+    /**
+     * Map each field name in the saved form template to the groups around each of its occurrences.
+     *
+     * @return array [ field name => [ [ 'depth' => repeater depth, 'groups' => [ [group name, repeater depth], ... ] ], ... ] ]
+     */
+    public static function get_field_groups($contact_form) {
+        $map = [];
+        if (!$contact_form || !class_exists('WPCF7_FormTagsManager')) return $map;
+
+        // the stored template, because the form property already has its [group] tags turned into HTML
+        $template = (string) get_post_meta($contact_form->id(), '_form', true);
+        $parts = preg_split('/(\[\/?(?:group|repeater)(?:\]|\s.*?\]))/', $template, -1, PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE);
+
+        $open = [];
+        $groups = [];
+        $depth = 0;
+        foreach ($parts as $part) {
+            if (preg_match('/^\[(group|repeater)\s+([^\s\]]+)/', $part, $m)) {
+                $open[] = $m[1];
+                if ($m[1] === 'group') $groups[] = [$m[2], $depth]; else $depth++;
+            } else if ($part === '[/group]' || $part === '[/repeater]') {
+                if (array_pop($open) === 'group') array_pop($groups); else $depth = max(0, $depth - 1);
+            } else {
+                foreach (WPCF7_FormTagsManager::get_instance()->scan($part) as $tag) {
+                    if ($tag->name !== '') $map[$tag->name][] = ['depth' => $depth, 'groups' => $groups];
+                }
+            }
+        }
+        return $map;
+    }
+
+    /**
+     * True if every occurrence of the field sits inside a group that the client reports as hidden (and not as visible).
+     * Repeated fields and groups carry one __N suffix per repeater level, e.g. field__2__1 inside group__2.
+     */
+    private function is_in_hidden_group($field, $field_groups) {
+        $field = preg_replace('/\[\]$/', '', $field);
+        $hidden_groups = array_diff(array_filter((array) $this->hidden_groups, 'is_string'), array_filter((array) $this->visible_groups, 'is_string'));
+        $found = false;
+
+        foreach ($field_groups as $name => $occurrences) {
+            foreach ($occurrences as $occurrence) {
+                if (!preg_match('/^'.preg_quote($name, '/').'((?:__\d+){'.$occurrence['depth'].'})$/', $field, $m)) continue;
+                $found = true;
+                $suffixes = array_slice(explode('__', $m[1]), 1);
+
+                $hidden = false;
+                foreach ($occurrence['groups'] as $group) {
+                    $group_id = $group[0] . ($group[1] ? '__' . implode('__', array_slice($suffixes, 0, $group[1])) : '');
+                    if (in_array($group_id, $hidden_groups, true)) $hidden = true;
+                }
+                if (!$hidden) return false;
+            }
+        }
+        return $found;
+    }
+
+    function blank_skipped_mail_tag($replaced, $submitted, $html, $mail_tag) {
+        return in_array($mail_tag->field_name(), $this->skipped_fields, true) ? '' : $replaced;
+    }
+
+    function remove_skipped_attachments($components) {
+        $submission = WPCF7_Submission::get_instance();
+        if (!$this->skipped_fields || !$submission || !is_array($components) || empty($components['attachments'])) return $components;
+
+        $skipped_paths = [];
+        foreach ((array) $submission->uploaded_files() as $name => $paths) {
+            if (in_array($name, $this->skipped_fields, true)) $skipped_paths = array_merge($skipped_paths, (array) $paths);
+        }
+        $components['attachments'] = array_values(array_diff((array) $components['attachments'], $skipped_paths));
+        return $components;
     }
 
 	function hide_hidden_mail_fields($form,$abort,$submission) {
@@ -264,7 +360,7 @@ class CF7CF {
                 }
 
                 // remove hidden groups from email
-                $parser = new Wpcf7cfMailParser($val, $this->visible_groups, $this->hidden_groups, $this->repeaters, $_POST);
+                $parser = new Wpcf7cfMailParser($val, $this->visible_groups, $this->hidden_groups, $this->repeaters, $_POST); // phpcs:ignore WordPress.Security.NonceVerification.Missing -- CF7 front-end submissions have no nonce
 				$props[$mail][$key] = $parser->getParsedMail();
             }
         }
@@ -418,8 +514,7 @@ function wpcf7cf_properties($properties, $wpcf7form) {
 
 	    $form_parts = preg_split('/(\[\/?group(?:\]|\s.*?\]))/',$form, -1,PREG_SPLIT_NO_EMPTY | PREG_SPLIT_DELIM_CAPTURE);
 
-	    ob_start();
-
+	    $form_html = '';
 	    $stack = array();
 
 	    foreach ($form_parts as $form_part) {
@@ -447,19 +542,19 @@ function wpcf7cf_properties($properties, $wpcf7form) {
                     }
 			    }
 
-                $class_html = 'class="' . implode(' ', array_filter($tag_classes)) . '"';
+                $class_html = 'class="' . esc_attr( implode(' ', array_filter($tag_classes)) ) . '"';
 
 			    array_push($stack,$tag_html_type);
 
-			    echo '<'.$tag_html_type.' data-id="'.$tag_id.'" data-orig_data_id="'.$tag_id.'" '.implode(' ',$tag_html_data).' '.$class_html.' data-class="wpcf7cf_group">';
+			    $form_html .= '<'.$tag_html_type.' data-id="'.esc_attr($tag_id).'" data-orig_data_id="'.esc_attr($tag_id).'" '.implode(' ',$tag_html_data).' '.$class_html.' data-class="wpcf7cf_group">';
 		    } else if ($form_part == '[/group]') {
-	    		echo '</'.array_pop($stack).'>';
+	    		$form_html .= '</'.array_pop($stack).'>';
 		    } else {
-	    		echo $form_part;
+	    		$form_html .= $form_part;
 		    }
 	    }
 
-        $properties['form'] = ob_get_clean();
+        $properties['form'] = $form_html;
     }
     return $properties;
 }

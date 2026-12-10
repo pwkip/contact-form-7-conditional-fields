@@ -5,8 +5,8 @@ Author: Jules Colle
 Website: http://bdwm.be
 Tags: contact form 7, forms, form, conditional fields, conditional logic
 Requires at least: 5.9
-Tested up to: 7.1
-Stable tag: 2.8.8
+Tested up to: 7.2
+Stable tag: 2.8.9
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -131,7 +131,7 @@ Make sure to also update CF7 to the latest version! (Version 2.2 is only compati
 
 = 2.2.10 =
 
-Because the nature of the changes introduced in version 5.7 of Contact Form 7 you might need to make some manual changes to your forms and/or to your wp-config.php file. Please check the changelog. You could also wait for the release of version 5.7.1 of Contact Form 7. We hope the author will have address some of the issues by then.
+Because of the changes in Contact Form 7 version 5.7 you might need to make some manual changes to your forms and/or to your wp-config.php file. Please check the changelog.
 
 = 2.2.11 =
 
@@ -142,6 +142,11 @@ Reverted autop-fix because it was causing additional errors. Bottom line: Make s
 Contact Form 7 6.2.4 has a bug: an empty file field fails validation with "You are not allowed to upload files of this type." This needs to be fixed in Contact Form 7: https://github.com/rocklobster-in/contact-form-7/issues/1908
 
 == Changelog ==
+
+= 2.8.9 (2026-12-10) =
+* Security: Fix a validation bypass where a tampered request could skip Contact Form 7 validation (required fields, file type and size limits, quiz) for fields that are not inside a hidden group. Invalid values and files left in hidden groups are no longer included in the email. Thanks to 0xanarki and kta1kri for the responsible disclosure.
+* Escape all admin output and sanitize request data, following the WordPress Plugin Check guidelines.
+* PRO: Fix a PHP warning for multistep forms that end with a [step] tag.
 
 = 2.8.8 (2026-11-23) =
 * Fully tested with Contact Form 7 version 6.2.6

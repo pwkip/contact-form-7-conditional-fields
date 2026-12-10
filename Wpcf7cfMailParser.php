@@ -47,8 +47,7 @@ class Wpcf7cfMailParser {
 			$original_name = explode('__',$name)[0];
 
             $inner_template = $content;
-
-            ob_start();
+            $underscored_content = '';
 
             $max_repeaters = apply_filters('wpcf7cf_max_repeater_count', 200);
             $num_subs = isset($this->posted_data[$name.'_count'])
@@ -57,11 +56,8 @@ class Wpcf7cfMailParser {
 
             for ($i=1; $i<=$num_subs; $i++) {
 				$str = preg_replace(["/\[{$original_name}\:index[^\]]*?\]/"],$i,$inner_template);
-                //echo str_replace(']','__'.$i.']',$str);
-				echo preg_replace("/\[([^\s^\]]*?)([\s\]]+)([^\]]*?)/", "[$1__{$i}$2",$str);
+				$underscored_content .= preg_replace("/\[([^\s^\]]*?)([\s\]]+)([^\]]*?)/", "[$1__{$i}$2",$str);
             }
-
-            $underscored_content = ob_get_clean();
 
             return preg_replace_callback(WPCF7CF_REGEX_MAIL_GROUP_INVERTIBLE, array($this, 'hide_hidden_mail_fields_regex_callback'), $underscored_content );
 
