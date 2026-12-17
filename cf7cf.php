@@ -622,6 +622,10 @@ function wpcf7cf_do_enqueue_scripts() {
 
 function wpcf7cf_enqueue_scripts() {
 	if (is_admin()) return;
+	// our dependency loads CF7's script even if wpcf7_load_js is off, but only this call adds its `wpcf7` config
+	if ( function_exists('wpcf7_enqueue_scripts') && ! wp_scripts()->get_data('contact-form-7', 'before') ) {
+		wpcf7_enqueue_scripts();
+	}
 	wp_enqueue_script('wpcf7cf-scripts', plugins_url('js/scripts.js', __FILE__), array('jquery', 'contact-form-7'), WPCF7CF_VERSION, true);
 	wp_localize_script('wpcf7cf-scripts', 'wpcf7cf_global_settings',
 		array(

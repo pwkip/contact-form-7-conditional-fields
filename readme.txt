@@ -6,7 +6,7 @@ Website: http://bdwm.be
 Tags: contact form 7, forms, form, conditional fields, conditional logic
 Requires at least: 5.9
 Tested up to: 7.2
-Stable tag: 2.8.9
+Stable tag: 2.8.10
 Requires PHP: 7.0
 License: GPLv2 or later
 License URI: http://www.gnu.org/licenses/gpl-2.0.html
@@ -142,6 +142,12 @@ Reverted autop-fix because it was causing additional errors. Bottom line: Make s
 Contact Form 7 6.2.4 has a bug: an empty file field fails validation with "You are not allowed to upload files of this type." This needs to be fixed in Contact Form 7: https://github.com/rocklobster-in/contact-form-7/issues/1908
 
 == Changelog ==
+
+= 2.8.10 (2026-12-17) =
+* Fix "wpcf7 is not defined" error and broken AJAX submit on sites that disable the Contact Form 7 scripts with `wpcf7_load_js` ([support topic](https://wordpress.org/support/topic/wpcf7-not-defined/)).
+* Fix "One or more fields have an error" message without any highlighted field, caused by required fields in nested groups with `disable_on_hide` ([support topic](https://wordpress.org/support/topic/nested-conditions-and-sumbmission-error/)).
+* Fix "Proceed to checkout" button becoming clickable again after a successful payment with the Contact Form 7 Stripe integration.
+* PRO: Fix the Summary option "Exclude a line from output if all of its mail-tags are blank" not removing lines with only unticked checkboxes or radio buttons.
 
 = 2.8.9 (2026-12-10) =
 * Security: Fix a validation bypass where a tampered request could skip Contact Form 7 validation (required fields, file type and size limits, quiz) for fields that are not inside a hidden group. Invalid values and files left in hidden groups are no longer included in the email. Thanks to 0xanarki and kta1kri for the responsible disclosure.

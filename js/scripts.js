@@ -106,7 +106,7 @@ const Wpcf7cfForm = function(formElement) {
     const submitButtons = formElement.querySelectorAll('button[type=submit], input[type=submit]');
     const prevDisabled = new WeakMap();
     let wasSubmitting = formElement.classList.contains('submitting');
-    const observer = new MutationObserver(() => {
+    const syncSubmitButtons = () => {
         const isSubmitting = formElement.classList.contains('submitting');
         if (isSubmitting === wasSubmitting) return; // only act on the submitting transition
         wasSubmitting = isSubmitting;
@@ -121,8 +121,10 @@ const Wpcf7cfForm = function(formElement) {
                 button.classList.remove('is-disabled');
             }
         });
-    });
-    observer.observe(formElement, { attributes: true, attributeFilter: ['class'] });
+    };
+    new MutationObserver(syncSubmitButtons).observe(formElement, { attributes: true, attributeFilter: ['class'] });
+    // the observer runs too late: restore before wpcf7submit handlers (e.g. CF7's Stripe module) disable a button
+    formElement.addEventListener('wpcf7statuschanged', syncSubmitButtons);
 
     const form_options = JSON.parse(options_element.val());
 
@@ -421,7 +423,8 @@ Wpcf7cfForm.prototype.updateHiddenFields = function() {
 
                     // if there's no other field with the same name visible in the form
                     // then push this field to hidden_fields
-                    if (form.$form.find(`[data-class="wpcf7cf_group"]:not(.wpcf7cf-hidden) [name='${$this.attr('name')}']`).length === 0) {
+                    const $same_name = form.$form.find(`[data-class="wpcf7cf_group"] [name='${$this.attr('name')}']`);
+                    if ($same_name.filter((i, el) => !el.closest('.wpcf7cf-hidden')).length === 0) {
                         hidden_fields.push($this.attr('name'));
                     }
                 })
